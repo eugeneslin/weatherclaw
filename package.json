@@ -1,7 +1,7 @@
 {
   "name": "weatherclaw",
   "version": "0.1.0",
-  "description": "Unofficial OpenClaw plugin that exposes wttr.in weather report tools.",
+  "description": "OpenClaw plugin that exposes wttr.in weather report tools.",
   "type": "module",
   "license": "MIT",
   "author": "Eugene Lin",

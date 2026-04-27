@@ -1,6 +1,6 @@
 # Weatherclaw
 
-Weatherclaw is an **unofficial OpenClaw plugin** that exposes first-class weather report tools backed by [wttr.in](https://wttr.in/). It is intentionally small: no API key, no secrets, and no provider account setup.
+Weatherclaw is an **OpenClaw plugin** that exposes first-class weather report tools backed by [wttr.in](https://wttr.in/). It is intentionally small: no API key, no secrets, and no provider account setup.
 
 This is useful as both:
 
@@ -178,7 +178,7 @@ The plugin sends requested location names or coordinates to wttr.in. No API keys
 
 ## Support and status
 
-Weatherclaw is not an official OpenClaw bundled plugin. It is a lightweight community/example plugin maintained in this repository.
+Weatherclaw is maintained in this repository and is not bundled with OpenClaw.
 
 ## License
 
