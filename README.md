@@ -1,6 +1,23 @@
-# OpenClaw Weather Plugin
+# Weatherclaw
 
-OpenClaw plugin that exposes weather report tools backed by [wttr.in](https://wttr.in/). It does not require an API key.
+Weatherclaw is an **unofficial OpenClaw plugin** that exposes first-class weather report tools backed by [wttr.in](https://wttr.in/). It is intentionally small: no API key, no secrets, and no provider account setup.
+
+This is useful as both:
+
+- a practical weather integration for locked-down OpenClaw agents; and
+- a reference plugin showing OpenClaw tool registration, package metadata, sandbox install, allowlisting, and runtime verification.
+
+## Why a plugin instead of a weather skill?
+
+OpenClaw already has weather-oriented skills and public skill examples that tell agents how to call `wttr.in` with shell tools such as `curl`. Weatherclaw is different: it registers typed OpenClaw tools, so sandboxed/minimal agents can retrieve weather without broad `exec` access.
+
+Benefits:
+
+- first-class `weather_current` and `weather_forecast` tools
+- typed parameters and structured output
+- least-privilege allowlisting by tool name
+- no shell/curl requirement for the agent
+- package, CI, and sandbox install documentation
 
 ## Tools
 
@@ -81,7 +98,7 @@ Use an explicit temporary config and state directory when you want to test witho
 npm install
 npm run build
 
-tmp="$(mktemp -d /tmp/openclaw-weather.XXXXXX)"
+tmp="$(mktemp -d /tmp/weatherclaw.XXXXXX)"
 printf '{"plugins":{"allow":["weather"]}}\n' > "$tmp/openclaw.json"
 
 OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
@@ -112,7 +129,7 @@ npm pack
 Install the generated archive from another checkout or sandbox:
 
 ```sh
-openclaw plugins install ./openclaw-weather-plugin-0.1.0.tgz --force
+openclaw plugins install ./weatherclaw-0.1.0.tgz --force
 openclaw plugins enable weather
 openclaw plugins inspect weather --json
 ```
@@ -120,12 +137,12 @@ openclaw plugins inspect weather --json
 For a sandboxed archive install:
 
 ```sh
-tmp="$(mktemp -d /tmp/openclaw-weather.XXXXXX)"
+tmp="$(mktemp -d /tmp/weatherclaw.XXXXXX)"
 printf '{"plugins":{"allow":["weather"]}}\n' > "$tmp/openclaw.json"
 
 OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
 OPENCLAW_STATE_DIR="$tmp/state" \
-openclaw plugins install ./openclaw-weather-plugin-0.1.0.tgz --force
+openclaw plugins install ./weatherclaw-0.1.0.tgz --force
 
 OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
 OPENCLAW_STATE_DIR="$tmp/state" \
@@ -158,3 +175,11 @@ Expected behavior: the tool returns a payload from `wttr.in` with `summary`, `re
 ## Privacy and network access
 
 The plugin sends requested location names or coordinates to wttr.in. No API keys or credentials are used.
+
+## Support and status
+
+Weatherclaw is not an official OpenClaw bundled plugin. It is a lightweight community/example plugin maintained in this repository.
+
+## License
+
+MIT. See [LICENSE](./LICENSE).

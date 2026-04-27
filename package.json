@@ -1,15 +1,33 @@
 {
-  "name": "openclaw-weather-plugin",
+  "name": "weatherclaw",
   "version": "0.1.0",
-  "private": true,
-  "description": "OpenClaw plugin that exposes wttr.in weather report tools.",
+  "description": "Unofficial OpenClaw plugin that exposes wttr.in weather report tools.",
   "type": "module",
+  "license": "MIT",
+  "author": "Eugene Lin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eugeneslin/weatherclaw.git"
+  },
+  "bugs": {
+    "url": "https://github.com/eugeneslin/weatherclaw/issues"
+  },
+  "homepage": "https://github.com/eugeneslin/weatherclaw#readme",
+  "keywords": [
+    "openclaw",
+    "openclaw-plugin",
+    "weather",
+    "forecast",
+    "wttr",
+    "wttr.in"
+  ],
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
   "files": [
     "dist/src/",
     "openclaw.plugin.json",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "openclaw": {
     "extensions": [
