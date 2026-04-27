@@ -4,16 +4,16 @@
   "private": true,
   "description": "OpenClaw plugin that exposes wttr.in weather report tools.",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
   "files": [
-    "dist/",
+    "dist/src/",
     "openclaw.plugin.json",
     "README.md"
   ],
   "openclaw": {
     "extensions": [
-      "./dist/index.js"
+      "./dist/src/index.js"
     ]
   },
   "scripts": {
@@ -21,7 +21,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test dist/**/*.test.js",
-    "verify": "npm run clean && npm run build && npm test"
+    "verify": "npm run clean && npm run build && npm test",
+    "prepack": "npm run build",
+    "pack:dry-run": "npm pack --dry-run",
+    "verify:package": "npm run verify && npm run pack:dry-run"
   },
   "dependencies": {
     "typebox": "1.1.31"

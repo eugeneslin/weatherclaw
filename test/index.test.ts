@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getCurrentWeather, getWeatherForecast } from "../src/index.js";
+import plugin, { getCurrentWeather, getWeatherForecast } from "../src/index.js";
 
 type MockResponse = {
   ok: boolean;
@@ -21,6 +21,15 @@ function mockFetch(handler: (url: URL, init?: RequestInit) => string): typeof fe
   }) as typeof fetch;
 }
 
+function mockFetchResponse(status: number, statusText: string, body = ""): typeof fetch {
+  return (async () => ({
+    ok: status >= 200 && status < 300,
+    status,
+    statusText,
+    text: async () => body,
+  } as MockResponse)) as unknown as typeof fetch;
+}
+
 test("getCurrentWeather fetches a current wttr.in report for a named location", async () => {
   const fetchImpl = mockFetch((url, init) => {
     assert.equal(url.hostname, "wttr.in");
@@ -34,6 +43,7 @@ test("getCurrentWeather fetches a current wttr.in report for a named location", 
   assert.equal(result.source, "wttr.in");
   assert.equal(result.location, "Seattle, WA");
   assert.equal(result.units, "imperial");
+  assert.equal(result.summary, "Weather report: Seattle: ☁️ +58°F");
   assert.equal(result.report, "Weather report: Seattle: ☁️ +58°F");
 });
 
@@ -47,6 +57,7 @@ test("getWeatherForecast clamps forecast days and accepts direct coordinates", a
 
   const result = await getWeatherForecast({ latitude: 37.7749, longitude: -122.4194, days: 99 }, fetchImpl);
   assert.equal(result.days, 3);
+  assert.equal(result.summary, "San Francisco forecast");
   assert.equal(result.report, "San Francisco forecast\nDay 1\nDay 2\nDay 3");
 });
 
@@ -86,4 +97,22 @@ test("weather tools reject invalid units and empty reports", async () => {
     () => getCurrentWeather({ location: "Seattle" }, mockFetch(() => "\n\n")),
     /empty weather report/,
   );
+});
+
+test("weather tools return a clear rate limit error", async () => {
+  await assert.rejects(
+    () => getCurrentWeather({ location: "Seattle" }, mockFetchResponse(429, "Too Many Requests")),
+    /rate-limited/,
+  );
+});
+
+test("plugin registers expected OpenClaw tool contracts", () => {
+  const names: string[] = [];
+  plugin.register({
+    registerTool(tool: { name: string }) {
+      names.push(tool.name);
+    },
+  } as never);
+
+  assert.deepEqual(names, ["weather_current", "weather_forecast"]);
 });

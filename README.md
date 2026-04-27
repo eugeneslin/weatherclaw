@@ -17,7 +17,19 @@ Optional parameters:
 - `units`: `metric` or `imperial` (`metric` by default)
 - `days`: forecast length for `weather_forecast`, clamped to 1-3 (`3` by default; wttr.in text reports support up to 3 days)
 
-The tools return a structured payload containing the requested location, unit system, source, wttr.in URL, and the raw text `report`.
+The tools return a structured payload containing:
+
+- `summary`: first useful line of the wttr.in report, suitable for quick agent replies
+- `report`: raw wttr.in text report
+- `location`, `units`, `source`, and `url`
+
+## Requirements
+
+- OpenClaw `2026.4.24` or newer
+- Node.js compatible with the installed OpenClaw runtime
+- Outbound HTTPS access to `https://wttr.in`
+
+No API keys, secrets, or local config are required.
 
 ## Development
 
@@ -28,39 +40,120 @@ npm run verify
 
 `npm run verify` cleans the repo, builds TypeScript, and runs the Node test suite.
 
-## OpenClaw install from a local checkout
+To verify the package contents before handing it to another sandboxed agent:
+
+```sh
+npm run verify:package
+```
+
+## Install from a local checkout
 
 From this repository:
 
 ```sh
 npm install
 npm run build
+openclaw plugins install . --force
+openclaw plugins enable weather
+openclaw plugins inspect weather --json
 ```
 
-Then install/enable the plugin using the current OpenClaw local plugin workflow for your environment, pointing OpenClaw at this package directory. The package advertises its entrypoint through:
+If your OpenClaw config uses an explicit `plugins.allow` list, make sure it includes `weather`; otherwise OpenClaw will discover the plugin but block activation.
 
-```json
-{
-  "openclaw": {
-    "extensions": ["./dist/index.js"]
-  }
-}
-```
-
-After installing, restart or reload OpenClaw if required, then verify:
+Then confirm OpenClaw can see the plugin:
 
 ```sh
-openclaw status
-openclaw plugins list
+openclaw plugins list --verbose
+openclaw plugins doctor
 ```
 
-Look for the `weather` plugin and the `weather_current` / `weather_forecast` tool contracts.
+If your gateway is already running, restart or reload it if plugin changes are not visible:
+
+```sh
+openclaw gateway restart
+```
+
+## Sandboxed install
+
+Use an explicit temporary config and state directory when you want to test without touching the main OpenClaw config/state:
+
+```sh
+npm install
+npm run build
+
+tmp="$(mktemp -d /tmp/openclaw-weather.XXXXXX)"
+printf '{"plugins":{"allow":["weather"]}}\n' > "$tmp/openclaw.json"
+
+OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
+OPENCLAW_STATE_DIR="$tmp/state" \
+openclaw plugins install . --force
+
+OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
+OPENCLAW_STATE_DIR="$tmp/state" \
+openclaw plugins inspect weather --json
+```
+
+The important pieces for sandboxed agents are:
+
+- `OPENCLAW_CONFIG_PATH` points at a throwaway config file.
+- `OPENCLAW_STATE_DIR` points at a throwaway state directory.
+- `plugins.allow` includes `weather` so the plugin is allowed to activate.
+
+## Install from a packaged archive
+
+Build and pack the plugin:
+
+```sh
+npm install
+npm run verify
+npm pack
+```
+
+Install the generated archive from another checkout or sandbox:
+
+```sh
+openclaw plugins install ./openclaw-weather-plugin-0.1.0.tgz --force
+openclaw plugins enable weather
+openclaw plugins inspect weather --json
+```
+
+For a sandboxed archive install:
+
+```sh
+tmp="$(mktemp -d /tmp/openclaw-weather.XXXXXX)"
+printf '{"plugins":{"allow":["weather"]}}\n' > "$tmp/openclaw.json"
+
+OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
+OPENCLAW_STATE_DIR="$tmp/state" \
+openclaw plugins install ./openclaw-weather-plugin-0.1.0.tgz --force
+
+OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
+OPENCLAW_STATE_DIR="$tmp/state" \
+openclaw plugins inspect weather --json
+```
+
+## Runtime smoke test
+
+After installing, ask an agent with access to the plugin tools one of:
+
+- "Use `weather_current` to get the weather for Seattle, WA."
+- "Use `weather_forecast` for San Francisco for 2 days in imperial units."
+
+Expected behavior: the tool returns a payload from `wttr.in` with `summary`, `report`, `source: "wttr.in"`, and a `https://wttr.in/...` URL.
 
 ## Example prompts
 
 - "What's the weather in Seattle right now?"
 - "Will it rain in San Francisco this weekend?"
 - "Give me a 2-day forecast for 37.7749,-122.4194 in imperial units."
+
+## Troubleshooting
+
+- **Plugin not listed:** run `openclaw plugins inspect weather --json` and `openclaw plugins doctor`; rebuild with `npm run build`, reinstall with `--force`, then restart the gateway if needed.
+- **Tools not visible to a sandboxed agent:** confirm the sandbox used the same `OPENCLAW_CONFIG_PATH` and `OPENCLAW_STATE_DIR` for install, inspect, gateway startup, and agent runs.
+- **Network/DNS errors:** the sandbox must allow outbound HTTPS to `https://wttr.in`.
+- **Rate limits:** wttr.in may return HTTP 429. Retry later or reduce repeated weather checks.
+- **Empty report:** retry with a more specific location or coordinates.
 
 ## Privacy and network access
 

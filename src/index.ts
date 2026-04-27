@@ -10,6 +10,7 @@ import {
 type FetchLike = typeof fetch;
 
 const WTTR_BASE_URL = "https://wttr.in";
+const REQUEST_TIMEOUT_MS = 10_000;
 
 const CurrentWeatherParams = Type.Object(
   {
@@ -75,14 +76,24 @@ function buildWttrUrl(location: string, options: string[]): URL {
   return new URL(`/${encodedLocation}?${options.join("")}`, WTTR_BASE_URL);
 }
 
-async function fetchWttrReport(fetchImpl: FetchLike, url: URL): Promise<string> {
+function reportSummary(report: string): string {
+  const withoutAnsi = report.replace(/\u001b\[[0-9;]*m/g, "");
+  return withoutAnsi.split("\n").map((line) => line.trim()).find(Boolean) ?? "Weather report from wttr.in";
+}
+
+async function fetchWttrReport(fetchImpl: FetchLike, url: URL, signal?: AbortSignal): Promise<string> {
+  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const response = await fetchImpl(url, {
     headers: {
       "User-Agent": "openclaw-weather-plugin/0.1",
     },
+    signal: signal ?? timeoutSignal,
   });
 
   if (!response.ok) {
+    if (response.status === 429) {
+      throw new Error("wttr.in rate-limited the weather request. Try again later or request fewer weather checks.");
+    }
     throw new Error(`wttr.in request failed with HTTP ${response.status}: ${response.statusText}`);
   }
 
@@ -93,35 +104,37 @@ async function fetchWttrReport(fetchImpl: FetchLike, url: URL): Promise<string> 
   return report;
 }
 
-export async function getCurrentWeather(params: Record<string, unknown>, fetchImpl: FetchLike = fetch) {
+export async function getCurrentWeather(params: Record<string, unknown>, fetchImpl: FetchLike = fetch, signal?: AbortSignal) {
   const location = resolveWttrLocation(params);
   const units = readUnits(params);
   const unitOption = units === "imperial" ? "u" : "m";
   const url = buildWttrUrl(location, ["A", "T", unitOption, "0"]);
-  const report = await fetchWttrReport(fetchImpl, url);
+  const report = await fetchWttrReport(fetchImpl, url, signal);
 
   return {
     location,
     units,
+    summary: reportSummary(report),
     report,
     source: "wttr.in",
     url: url.toString(),
   };
 }
 
-export async function getWeatherForecast(params: Record<string, unknown>, fetchImpl: FetchLike = fetch) {
+export async function getWeatherForecast(params: Record<string, unknown>, fetchImpl: FetchLike = fetch, signal?: AbortSignal) {
   const location = resolveWttrLocation(params);
   const units = readUnits(params);
   const days = clampWttrDays(readNumberParam(params, "days", { integer: true, strict: true }));
   const unitOption = units === "imperial" ? "u" : "m";
   const dayOption = days === 1 ? "1" : days === 2 ? "2" : "";
   const url = buildWttrUrl(location, ["A", "T", unitOption, dayOption]);
-  const report = await fetchWttrReport(fetchImpl, url);
+  const report = await fetchWttrReport(fetchImpl, url, signal);
 
   return {
     location,
     units,
     days,
+    summary: reportSummary(report),
     report,
     source: "wttr.in",
     url: url.toString(),
@@ -134,7 +147,7 @@ function createCurrentWeatherTool(): AnyAgentTool {
     label: "Current Weather",
     description: "Get a concise current weather report from wttr.in for a location or latitude/longitude.",
     parameters: CurrentWeatherParams,
-    execute: async (_toolCallId, rawParams) => jsonResult(await getCurrentWeather(rawParams as Record<string, unknown>)),
+    execute: async (_toolCallId, rawParams, signal) => jsonResult(await getCurrentWeather(rawParams as Record<string, unknown>, fetch, signal)),
   };
 }
 
@@ -144,7 +157,7 @@ function createForecastTool(): AnyAgentTool {
     label: "Weather Forecast",
     description: "Get a text weather forecast report from wttr.in for a location or latitude/longitude. Supports 1-3 forecast days.",
     parameters: ForecastParams,
-    execute: async (_toolCallId, rawParams) => jsonResult(await getWeatherForecast(rawParams as Record<string, unknown>)),
+    execute: async (_toolCallId, rawParams, signal) => jsonResult(await getWeatherForecast(rawParams as Record<string, unknown>, fetch, signal)),
   };
 }
 

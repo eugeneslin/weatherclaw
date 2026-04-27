@@ -1,7 +1,7 @@
 {
   "id": "weather",
   "name": "Weather",
-  "description": "Current weather and forecast text reports using wttr.in."
+  "description": "Current weather and forecast text reports using wttr.in.",
   "contracts": {
     "tools": [
       "weather_current",
