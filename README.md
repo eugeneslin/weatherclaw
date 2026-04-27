@@ -1,21 +1,23 @@
 # OpenClaw Weather Plugin
 
-OpenClaw plugin that exposes weather tools backed by the public [Open-Meteo](https://open-meteo.com/) APIs. It does not require an API key.
+OpenClaw plugin that exposes weather report tools backed by [wttr.in](https://wttr.in/). It does not require an API key.
 
 ## Tools
 
-- `weather_current` — current temperature, apparent temperature, precipitation, humidity, wind, cloud cover, and condition text.
-- `weather_forecast` — 1-16 day daily forecast with high/low temperatures, precipitation totals/probability, wind, and condition text.
+- `weather_current` — concise current weather report from wttr.in.
+- `weather_forecast` — text forecast report from wttr.in, 1-3 days.
 
 Both tools accept either:
 
-- `location`: place name to geocode, such as `Seattle, WA`; or
-- `latitude` and `longitude`: numeric coordinates to skip geocoding.
+- `location`: place name, airport code, or address, such as `Seattle, WA`; or
+- `latitude` and `longitude`: numeric coordinates.
 
 Optional parameters:
 
 - `units`: `metric` or `imperial` (`metric` by default)
-- `days`: forecast length for `weather_forecast`, clamped to 1-16 (`7` by default)
+- `days`: forecast length for `weather_forecast`, clamped to 1-3 (`3` by default; wttr.in text reports support up to 3 days)
+
+The tools return a structured payload containing the requested location, unit system, source, wttr.in URL, and the raw text `report`.
 
 ## Development
 
@@ -58,8 +60,8 @@ Look for the `weather` plugin and the `weather_current` / `weather_forecast` too
 
 - "What's the weather in Seattle right now?"
 - "Will it rain in San Francisco this weekend?"
-- "Give me a 5-day forecast for 37.7749,-122.4194 in imperial units."
+- "Give me a 2-day forecast for 37.7749,-122.4194 in imperial units."
 
 ## Privacy and network access
 
-The plugin sends requested location names to Open-Meteo's geocoding API. Direct latitude/longitude lookups avoid geocoding but still send coordinates to Open-Meteo for forecast data. No API keys or credentials are used.
+The plugin sends requested location names or coordinates to wttr.in. No API keys or credentials are used.
