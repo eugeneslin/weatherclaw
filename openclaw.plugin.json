@@ -1,0 +1,16 @@
+{
+  "id": "weather",
+  "name": "Weather",
+  "description": "Current weather and forecasts using Open-Meteo public APIs.",
+  "contracts": {
+    "tools": [
+      "weather_current",
+      "weather_forecast"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
