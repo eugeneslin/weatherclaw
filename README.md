@@ -5,7 +5,7 @@ Weatherclaw is an **OpenClaw plugin** that exposes first-class weather report to
 This is useful as both:
 
 - a practical weather integration for locked-down OpenClaw agents; and
-- a reference plugin showing OpenClaw tool registration, package metadata, sandbox install, allowlisting, and runtime verification.
+- a reference plugin showing OpenClaw tool registration, package metadata, agent tool allowlisting, and runtime verification.
 
 ## Why a plugin instead of a weather skill?
 
@@ -17,7 +17,7 @@ Benefits:
 - typed parameters and structured output
 - least-privilege allowlisting by tool name
 - no shell/curl requirement for the agent
-- package, CI, and sandbox install documentation
+- no need to grant broad `exec`, shell, or `curl` access to sandboxed agents
 
 ## Tools
 
@@ -57,7 +57,7 @@ npm run verify
 
 `npm run verify` cleans the repo, builds TypeScript, and runs the Node test suite.
 
-To verify the package contents before handing it to another sandboxed agent:
+To verify the package contents before sharing or publishing:
 
 ```sh
 npm run verify:package
@@ -90,31 +90,20 @@ If your gateway is already running, restart or reload it if plugin changes are n
 openclaw gateway restart
 ```
 
-## Sandboxed install
+## Using with sandboxed agents
 
-Use an explicit temporary config and state directory when you want to test without touching the main OpenClaw config/state:
+Weatherclaw is designed to work well with agents that have OpenClaw sandboxing enabled. Install and enable the plugin normally, then allow the weather tools for the agent that should use them:
 
 ```sh
-npm install
-npm run build
-
-tmp="$(mktemp -d /tmp/weatherclaw.XXXXXX)"
-printf '{"plugins":{"allow":["weather"]}}\n' > "$tmp/openclaw.json"
-
-OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
-OPENCLAW_STATE_DIR="$tmp/state" \
-openclaw plugins install . --force
-
-OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
-OPENCLAW_STATE_DIR="$tmp/state" \
-openclaw plugins inspect weather --json
+openclaw plugins enable weather
 ```
 
-The important pieces for sandboxed agents are:
+If your OpenClaw config uses explicit tool allowlists, include these tools for the target agent:
 
-- `OPENCLAW_CONFIG_PATH` points at a throwaway config file.
-- `OPENCLAW_STATE_DIR` points at a throwaway state directory.
-- `plugins.allow` includes `weather` so the plugin is allowed to activate.
+- `weather_current`
+- `weather_forecast`
+
+The agent does **not** need `exec`, shell, or `curl` permissions to retrieve weather reports through this plugin.
 
 ## Install from a packaged archive
 
@@ -126,26 +115,11 @@ npm run verify
 npm pack
 ```
 
-Install the generated archive from another checkout or sandbox:
+Install the generated archive from another checkout or OpenClaw host:
 
 ```sh
 openclaw plugins install ./weatherclaw-0.1.0.tgz --force
 openclaw plugins enable weather
-openclaw plugins inspect weather --json
-```
-
-For a sandboxed archive install:
-
-```sh
-tmp="$(mktemp -d /tmp/weatherclaw.XXXXXX)"
-printf '{"plugins":{"allow":["weather"]}}\n' > "$tmp/openclaw.json"
-
-OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
-OPENCLAW_STATE_DIR="$tmp/state" \
-openclaw plugins install ./weatherclaw-0.1.0.tgz --force
-
-OPENCLAW_CONFIG_PATH="$tmp/openclaw.json" \
-OPENCLAW_STATE_DIR="$tmp/state" \
 openclaw plugins inspect weather --json
 ```
 
@@ -167,7 +141,7 @@ Expected behavior: the tool returns a payload from `wttr.in` with `summary`, `re
 ## Troubleshooting
 
 - **Plugin not listed:** run `openclaw plugins inspect weather --json` and `openclaw plugins doctor`; rebuild with `npm run build`, reinstall with `--force`, then restart the gateway if needed.
-- **Tools not visible to a sandboxed agent:** confirm the sandbox used the same `OPENCLAW_CONFIG_PATH` and `OPENCLAW_STATE_DIR` for install, inspect, gateway startup, and agent runs.
+- **Tools not visible to a sandboxed agent:** confirm the plugin is enabled and the target agent's tool allowlist includes `weather_current` and `weather_forecast`.
 - **Network/DNS errors:** the sandbox must allow outbound HTTPS to `https://wttr.in`.
 - **Rate limits:** wttr.in may return HTTP 429. Retry later or reduce repeated weather checks.
 - **Empty report:** retry with a more specific location or coordinates.
